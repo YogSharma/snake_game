@@ -1,138 +1,207 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-	<title>Snake Game</title>
-	<style type="text/css">
-		canvas{
-			background-color: lightgrey;
-		}
-	</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background-color: #111;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            margin: 10px 0;
+        }
+        canvas {
+            background-color: #222;
+            border: 4px solid #0f0;
+            image-rendering: pixelated;
+        }
+        .score {
+            font-size: 24px;
+            margin: 10px;
+        }
+        .instructions {
+            margin-top: 15px;
+            text-align: center;
+            max-width: 500px;
+        }
+    </style>
 </head>
 <body>
-	<h1></h1>
-	<canvas width="500" height="500px"></canvas>
+    <h1>🐍 Snake Game</h1>
+    <div class="score">Score: <span id="score">0</span></div>
+    <canvas id="gameCanvas" width="500" height="500"></canvas>
+    <div class="instructions">
+        Use Arrow Keys ← ↑ → ↓ to move<br>
+        Eat the red food • Grow longer • Don't hit walls or yourself!
+    </div>
 
-<script>
-	var h1 = document.querySelector('h1');
-	var canvas = document.querySelector('canvas');
-	var ctx = canvas.getContext('2d');
-	var snakeW = 10;
-	var snakeH = 10;
-	var snakeL = 4;
-	var snake = [];
-	var direction = "right";
-	var score = 0;
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
 
-	//giving snake width, height, x, y and color
-	function drawSnake(x, y){
-		ctx.fillStyle = 'green';
-		ctx.fillRect(x * snakeW, y * snakeH, snakeW, snakeH);
-		ctx.strokeStyle = 'black';
-		ctx.strokeRect(x * snakeW, y * snakeH, snakeW, snakeH);
-	}
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
 
-	//drawing snake of block 4
-	for(var i = snakeL - 1; i >= 0; i--){
-		snake.push({
-			x: i,
-			y: 0
-		});
-	}
+        let snake = [
+            { x: 10, y: 10 },
+            { x: 9, y: 10 },
+            { x: 8, y: 10 },
+            { x: 7, y: 10 }
+        ];
+        let direction = { x: 1, y: 0 };
+        let nextDirection = { x: 1, y: 0 };
+        let food = {};
+        let score = 0;
+        let gameInterval;
+        let gameSpeed = 100; // milliseconds
 
-	//analysing the controls
-	window.onkeydown = function(event){
-		if(event.keyCode == 37 && direction != "right"){
-			direction = "left";
-		}
-		if(event.keyCode == 39 && direction != "left"){
-			direction = "right";
-		}
-		if(event.keyCode == 38 && direction != "down"){
-			direction = "up";
-		}
-		if(event.keyCode == 40 && direction != "up"){
-			direction = "down";
-		}
-	}
+        function randomFood() {
+            do {
+                food = {
+                    x: Math.floor(Math.random() * tileCount),
+                    y: Math.floor(Math.random() * tileCount)
+                };
+            } while (snake.some(segment => segment.x === food.x && segment.y === food.y));
+        }
 
-	//drawing snake
-	function draw(exists){
-		ctx.clearRect(0, 0, canvas.width, canvas.height);
-		for(i = 0; i < snake.length; i++){
-			var  x =  snake[i].x;
-			var y =  snake[i].y;
-			drawSnake(x, y);
-		}
-		//snake head
-		var snakeHeadX = snake[0].x;
-		var snakeHeadY = snake[0].y;
-		//analysing the direction
-		if(direction == "right"){
-			snakeHeadX ++;
-		}
-		if(direction == "left"){
-			snakeHeadX --;
-		}
-		if(direction == "down"){
-			snakeHeadY ++;
-		}
-		if(direction == "up"){
-			snakeHeadY --;
-		}
-		if(snakeHeadX < 0 || snakeHeadY <0 || snakeHeadX >= canvas.width/10 || snakeHeadY >= canvas.height/10){
-			window.clearInterval(set);
-			h1.setAttribute('style','z-index:1;position:absolute;text-align:center;color:yellow;width:500px; height:450px;background-color:rgb(0,0,9,0.6)');
-		 	var p = document.createElement('p');
-		 	p.textContent = "GAME OVER !!! SCORE-"+ score;
-		 	p.setAttribute('style','z-index:3;position:absolute;text-align:center;color:yellow;margin-top:200px;margin-left:50px;');
-		 	h1.appendChild(p);
-		 	button = document.createElement('button');
-		 	button.textContent = "Play Again";
-		 	button.setAttribute('style','z-index:3;text-align:center;background-color:royalblue;color:black;margin-top:250px;margin-left:-70px;width:150px;height:40px;font-size:0.8em;');
-		 	h1.appendChild(button);
-		 	button.onclick = function(){
-		 		window.location.reload();
-		 	}
-		}
-		if(snakeHeadX == food.x && snakeHeadY == food.y){
-			// new snake head
-			var newSnakeHead = {
-				x: snakeHeadX,
-				y: snakeHeadY
-			}
+        function drawGame() {
+            // Update direction
+            direction = { ...nextDirection };
 
-			// generate new food
-			food = {
-				x: Math.round(Math.random() * (canvas.width/snakeW) + 1),
-				y: Math.round(Math.random() * (canvas.height/snakeH) + 1) 
-			}
-			score ++;
-		}
-		else{
-			// new snake head
-			var newSnakeHead = {
-				x: snakeHeadX,
-				y: snakeHeadY
-			}
-			//poping snake head
-		snake.pop();
-		}
-		drawFood(food.x, food.y);
-		snake.unshift(newSnakeHead);
-	}
+            // Move snake
+            const head = { 
+                x: snake[0].x + direction.x, 
+                y: snake[0].y + direction.y 
+            };
 
-	//creting food
-	var food = {
-		x: Math.round(Math.random() * (canvas.width/snakeW) + 1),
-		y: Math.round(Math.random() * (canvas.height/snakeH) + 1) 
-	}
+            // Wall collision
+            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                gameOver();
+                return;
+            }
 
-	//drawing food
-	function drawFood(x, y){
-		ctx.fillStyle = "red";
-		ctx.fillRect(x * snakeW, y * snakeH, snakeW, snakeH);
-	}
-	var set = window.setInterval(draw, 80);
-</script>
+            // Self collision
+            if (snake.some(segment => segment.x === head.x && segment.y === head.y)) {
+                gameOver();
+                return;
+            }
+
+            snake.unshift(head);
+
+            // Check if ate food
+            if (head.x === food.x && head.y === food.y) {
+                score += 10;
+                scoreElement.textContent = score;
+                randomFood();
+                
+                // Increase speed every 50 points
+                if (score % 50 === 0 && gameSpeed > 40) {
+                    gameSpeed -= 10;
+                    clearInterval(gameInterval);
+                    gameInterval = setInterval(drawGame, gameSpeed);
+                }
+            } else {
+                snake.pop();
+            }
+
+            // Draw everything
+            ctx.fillStyle = '#222';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw snake
+            ctx.fillStyle = '#0f0';
+            snake.forEach((segment, index) => {
+                ctx.fillRect(segment.x * gridSize, segment.y * gridSize, gridSize - 1, gridSize - 1);
+                
+                // Head color slightly different
+                if (index === 0) {
+                    ctx.fillStyle = '#0a0';
+                    ctx.fillRect(segment.x * gridSize + 2, segment.y * gridSize + 2, gridSize - 5, gridSize - 5);
+                    ctx.fillStyle = '#0f0';
+                }
+            });
+
+            // Draw food
+            ctx.fillStyle = '#f00';
+            ctx.fillRect(food.x * gridSize + 3, food.y * gridSize + 3, gridSize - 6, gridSize - 6);
+        }
+
+        function gameOver() {
+            clearInterval(gameInterval);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 40px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('GAME OVER', canvas.width/2, canvas.height/2 - 30);
+            
+            ctx.font = '24px Arial';
+            ctx.fillText(`Final Score: ${score}`, canvas.width/2, canvas.height/2 + 20);
+            
+            ctx.font = '18px Arial';
+            ctx.fillText('Press R to Restart', canvas.width/2, canvas.height/2 + 70);
+        }
+
+        function startGame() {
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 },
+                { x: 7, y: 10 }
+            ];
+            direction = { x: 1, y: 0 };
+            nextDirection = { x: 1, y: 0 };
+            score = 0;
+            scoreElement.textContent = score;
+            gameSpeed = 100;
+            randomFood();
+            
+            if (gameInterval) clearInterval(gameInterval);
+            gameInterval = setInterval(drawGame, gameSpeed);
+        }
+
+        // Controls
+        document.addEventListener('keydown', e => {
+            switch (e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    if (direction.y !== 1) nextDirection = { x: 0, y: -1 };
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    if (direction.y !== -1) nextDirection = { x: 0, y: 1 };
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    if (direction.x !== 1) nextDirection = { x: -1, y: 0 };
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    if (direction.x !== -1) nextDirection = { x: 1, y: 0 };
+                    break;
+                case 'r':
+                case 'R':
+                    if (!gameInterval) startGame();
+                    break;
+            }
+        });
+
+        // Start the game
+        startGame();
+    </script>
 </body>
 </html>
